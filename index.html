@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Web-Library</title>
+ <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Web-Library</h1>
+        <p class="desc">Small HTML/CSS/JS interaction studies. Click to test or copy the code.</p>
+      </div>
+      <div class="tools">
+        <span class="count" id="visibleCount">6/6</span>
+        <input
+          type="search"
+          class="search"
+          id="widgetFilter"
+          placeholder="Search..."
+          aria-label="Search snippets"
+        />
+      </div>
+    </header>
+
+    <ul id="widgetGrid">
+      <li>
+        <div class="row">
+          <span>1. Toggle squash</span>
+          <button class="copy-btn" type="button">Copy</button>
+        </div>
+        <div class="preview centered">
+          <div id="anim-toggle">
+            <style>
+              #anim-toggle .toggle-track {
+                width: 78px;
+                height: 44px;
+                border-radius: 999px;
+                background: #e4e4e7;
+                padding: 4px;
+                cursor: pointer;
+                position: relative;
+                transition: background-color 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+                border: 1px solid #d4d4d8;
+                outline: none;
+                display: flex;
+                align-items: center;
+              }
+              #anim-toggle .toggle-track[data-on="true"] {
+                background: #10b981;
+                border-color: #10b981;
+              }
+              #anim-toggle .toggle-knob {
+                width: 34px;
+                height: 34px;
+                border-radius: 999px;
+                background: #ffffff;
+                box-shadow: 0 3px 8px rgba(0, 0, 0, 0.16);
+                transform: translateX(0) scaleX(1);
+                transform-origin: left center;
+                transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+                will-change: transform;
+              }
+              #anim-toggle .toggle-track[data-on="true"] .toggle-knob {
+                transform: translateX(34px) scaleX(1);
+                transform-origin: right center;
+              }
+              #anim-toggle .toggle-track.squashing .toggle-knob {
+                transform: translateX(0) scaleX(1.34);
+              }
+              #anim-toggle .toggle-track[data-on="true"].squashing .toggle-knob {
+                transform: translateX(34px) scaleX(1.34);
+              }
+            </style>
+            <button class="toggle-track" id="toggleSwitch" data-on="false" aria-label="Toggle switch">
+              <span class="toggle-knob"></span>
+            </button>
+            <script>
+              (() => {
+                const toggleSwitch = document.getElementById("toggleSwitch");
+                let squashTimer = null;
+
+                toggleSwitch.addEventListener("click", () => {
+                  const isOn = toggleSwitch.getAttribute("data-on") === "true";
+                  toggleSwitch.classList.add("squashing");
+                  clearTimeout(squashTimer);
+
+                  setTimeout(() => {
+                    toggleSwitch.setAttribute("data-on", String(!isOn));
+                  }, 60);
+
+                  squashTimer = setTimeout(() => {
+                    toggleSwitch.classList.remove("squashing");
+                  }, 170);
+                });
+              })();
+            </script>
+          </div>
+        </div>
+      </li>
+
+      <li>
+        <div class="row">
+          <span>2. Hold to confirm</span>
+          <button class="copy-btn" type="button">Copy</button>
+        </div>
+        <div class="preview centered">
+          <div id="anim-hold">
+            <style>
+              #anim-hold .hold-btn {
+                position: relative;
+                overflow: hidden;
+                height: 44px;
+                padding: 0 22px;
+                border-radius: 999px;
+                border: 1px solid #fecaca;
+                background: #fef2f2;
+                color: #dc2626;
+                font-size: 14px;
+                font-weight: 600;
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                cursor: pointer;
+                user-select: none;
+                -webkit-user-select: none;
+                transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s, color 0.2s;
+              }
+              #anim-hold .hold-btn:active:not(.done) {
+                transform: scale(0.96);
+              }
+              #anim-hold .hold-fill {
+                position: absolute;
+                inset: 0;
+                background: #dc2626;
+                transform: scaleX(0);
+                transform-origin: left center;
+                pointer-events: none;
+                z-index: 0;
+              }
+              #anim-hold .hold-content {
+                position: relative;
+                z-index: 1;
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                transition: color 0.15s ease;
+              }
+              #anim-hold .hold-btn.holding .hold-content,
+              #anim-hold .hold-btn.done .hold-content {
+                color: #ffffff;
+              }
+              #anim-hold .hold-btn.done {
+                border-color: #dc2626;
+              }
+            </style>
+            <button class="hold-btn" id="holdBtn">
+              <span class="hold-fill" id="holdFill"></span>
+              <span class="hold-content" id="holdContent">Hold to delete</span>
+            </button>
+            <script>
+              (() => {
+                const holdBtn = document.getElementById("holdBtn");
+                const holdFill = document.getElementById("holdFill");
+                const holdContent = document.getElementById("holdContent");
+                const defaultHoldHTML = holdContent.innerHTML;
+                const HOLD_MS = 1100;
+
+                let holdRAF = null;
+                let holdStart = 0;
+                let holdDone = false;
+
+                function startHold(e) {
+                  if (holdDone) return;
+                  e.preventDefault();
+                  holdStart = performance.now();
+                  holdBtn.classList.add("holding");
+                  cancelAnimationFrame(holdRAF);
+
+                  function tick(now) {
+                    const progress = Math.min(1, (now - holdStart) / HOLD_MS);
+                    holdFill.style.transform = `scaleX(${progress})`;
+
+                    if (progress < 1) {
+                      holdRAF = requestAnimationFrame(tick);
+                      return;
+                    }
+
+                    holdDone = true;
+                    holdBtn.classList.remove("holding");
+                    holdBtn.classList.add("done");
+                    holdContent.innerHTML = "&#10003; Deleted";
+
+                    setTimeout(() => {
+                      holdDone = false;
+                      holdBtn.classList.remove("done");
+                      holdFill.style.transform = "scaleX(0)";
+                      holdContent.innerHTML = defaultHoldHTML;
+                    }, 1400);
+                  }
+
+                  holdRAF = requestAnimationFrame(tick);
+                }
+
+                function cancelHold() {
+                  if (holdDone) return;
+                  cancelAnimationFrame(holdRAF);
+                  holdBtn.classList.remove("holding");
+                  holdFill.style.transition = "transform 0.22s ease";
+                  holdFill.style.transform = "scaleX(0)";
+                  setTimeout(() => {
+                    holdFill.style.transition = "none";
+                  }, 220);
+                }
+
+                holdBtn.addEventListener("pointerdown", startHold);
+                window.addEventListener("pointerup", cancelHold);
+                holdBtn.addEventListener("pointerleave", cancelHold);
+              })();
+            </script>
+          </div>
+        </div>
+      </li>
+
+      <li>
+        <div class="row">
+          <span>3. Magnetic button</span>
+          <button class="copy-btn" type="button">Copy</button>
+        </div>
+        <div class="preview centered">
+          <div id="anim-magnetic">
+            <style>
+              #anim-magnetic .magnetic-btn {
+                height: 48px;
+                padding: 0 28px;
+                border-radius: 999px;
+                border: none;
+                background: #111111;
+                color: #ffffff;
+                font-size: 14px;
+                font-weight: 600;
+                letter-spacing: -0.01em;
+                cursor: pointer;
+                box-shadow: 0 10px 24px rgba(0, 0, 0, 0.16);
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+                will-change: transform;
+              }
+              #anim-magnetic .magnetic-btn span {
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+                pointer-events: none;
+              }
+              #anim-magnetic .magnetic-btn.is-hovered {
+                transition: transform 0.08s linear, box-shadow 0.25s ease;
+                box-shadow: 0 14px 30px rgba(0, 0, 0, 0.22);
+              }
+              #anim-magnetic .magnetic-btn.is-hovered span {
+                transition: transform 0.08s linear;
+              }
+            </style>
+            <button class="magnetic-btn" id="magneticBtn">
+              <span id="magneticInner">Get started &rarr;</span>
+            </button>
+            <script>
+              (() => {
+                const magneticBtn = document.getElementById("magneticBtn");
+                const magneticInner = document.getElementById("magneticInner");
+
+                magneticBtn.addEventListener("pointerenter", () => {
+                  magneticBtn.classList.add("is-hovered");
+                });
+
+                magneticBtn.addEventListener("pointermove", (e) => {
+                  const rect = magneticBtn.getBoundingClientRect();
+                  const dx = e.clientX - (rect.left + rect.width / 2);
+                  const dy = e.clientY - (rect.top + rect.height / 2);
+                  magneticBtn.style.transform = `translate(${dx * 0.26}px, ${dy * 0.34}px)`;
+                  magneticInner.style.transform = `translate(${dx * 0.12}px, ${dy * 0.16}px)`;
+                });
+
+                magneticBtn.addEventListener("pointerleave", () => {
+                  magneticBtn.classList.remove("is-hovered");
+                  magneticBtn.style.transform = "translate(0px, 0px)";
+                  magneticInner.style.transform = "translate(0px, 0px)";
+                });
+              })();
+            </script>
+          </div>
+        </div>
+      </li>
+
+      <li>
+        <div class="row">
+          <span>4. Tab pill glide</span>
+          <button class="copy-btn" type="button">Copy</button>
+        </div>
+        <div class="preview centered">
+          <div id="anim-tabs">
+            <style>
+              #anim-tabs .tab-group {
+                display: inline-flex;
+                position: relative;
+                background: #f3f4f6;
+                padding: 4px;
+                border-radius: 999px;
+                gap: 2px;
+              }
+              #anim-tabs .tab-indicator {
+                position: absolute;
+                top: 4px;
+                bottom: 4px;
+                left: 4px;
+                background: #ffffff;
+                border-radius: 999px;
+                box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08), 0 4px 10px rgba(0, 0, 0, 0.04);
+                transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+                z-index: 0;
+              }
+              #anim-tabs .tab-btn {
+                position: relative;
+                z-index: 1;
+                border: none;
+                background: transparent;
+                padding: 8px 16px;
+                font-size: 13px;
+                font-weight: 500;
+                color: #6b7280;
+                cursor: pointer;
+                border-radius: 999px;
+                transition: color 0.25s ease;
+              }
+              #anim-tabs .tab-btn.active {
+                color: #111111;
+                font-weight: 600;
+              }
+            </style>
+            <div class="tab-group" id="tabGroup">
+              <div class="tab-indicator" id="tabIndicator"></div>
+              <button class="tab-btn active" data-tab="day">Day</button>
+              <button class="tab-btn" data-tab="week">Week</button>
+              <button class="tab-btn" data-tab="month">Month</button>
+              <button class="tab-btn" data-tab="year">Year</button>
+            </div>
+            <script>
+              (() => {
+                const tabGroup = document.getElementById("tabGroup");
+                const tabIndicator = document.getElementById("tabIndicator");
+                const tabBtns = Array.from(tabGroup.querySelectorAll(".tab-btn"));
+
+                function moveTabIndicator(btn) {
+                  tabIndicator.style.width = `${btn.offsetWidth}px`;
+                  tabIndicator.style.transform = `translateX(${btn.offsetLeft - 4}px)`;
+                }
+
+                tabBtns.forEach((btn) => {
+                  btn.addEventListener("click", () => {
+                    tabBtns.forEach((b) => b.classList.remove("active"));
+                    btn.classList.add("active");
+                    moveTabIndicator(btn);
+                  });
+                });
+
+                function syncActiveTab() {
+                  const active = tabGroup.querySelector(".tab-btn.active");
+                  if (active) moveTabIndicator(active);
+                }
+
+                window.addEventListener("load", syncActiveTab);
+                window.addEventListener("resize", syncActiveTab);
+                moveTabIndicator(tabBtns[0]);
+              })();
+            </script>
+          </div>
+        </div>
+      </li>
+
+      <li>
+        <div class="row">
+          <span>5. Button to progress</span>
+          <button class="copy-btn" type="button">Copy</button>
+        </div>
+        <div class="preview centered">
+          <div id="anim-upload">
+            <style>
+              #anim-upload .upload-morph {
+                width: 126px;
+                height: 44px;
+                border-radius: 999px;
+                background: #111111;
+                color: #ffffff;
+                border: none;
+                font-size: 14px;
+                font-weight: 600;
+                cursor: pointer;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                position: relative;
+                transition: width 0.42s cubic-bezier(0.22, 1, 0.36, 1), height 0.42s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease;
+              }
+              #anim-upload .upload-morph.loading {
+                width: 210px;
+                height: 6px;
+                background: #e5e7eb;
+                cursor: default;
+                justify-content: flex-start;
+              }
+              #anim-upload .upload-morph.done {
+                width: 126px;
+                height: 44px;
+                background: #10b981;
+              }
+              #anim-upload .upload-label {
+                transition: opacity 0.2s ease, transform 0.2s ease;
+                white-space: nowrap;
+              }
+              #anim-upload .upload-morph.loading .upload-label {
+                opacity: 0;
+                transform: scale(0.8);
+                pointer-events: none;
+              }
+              #anim-upload .upload-bar-fill {
+                position: absolute;
+                left: 0;
+                top: 0;
+                bottom: 0;
+                width: 0%;
+                background: #111111;
+                border-radius: 999px;
+                opacity: 0;
+                transition: opacity 0.2s ease;
+              }
+              #anim-upload .upload-morph.loading .upload-bar-fill {
+                opacity: 1;
+              }
+              #anim-upload .upload-pct {
+                position: absolute;
+                right: -36px;
+                top: 50%;
+                transform: translateY(-50%);
+                font-size: 12px;
+                font-weight: 600;
+                color: #6b7280;
+                opacity: 0;
+                font-variant-numeric: tabular-nums;
+                transition: opacity 0.2s ease;
+                pointer-events: none;
+              }
+              #anim-upload .upload-morph.loading .upload-pct {
+                opacity: 1;
+              }
+            </style>
+            <button class="upload-morph" id="uploadBtn">
+              <span class="upload-label" id="uploadLabel">Upload &rarr;</span>
+              <span class="upload-bar-fill" id="uploadFill"></span>
+              <span class="upload-pct" id="uploadPct">0%</span>
+            </button>
+            <script>
+              (() => {
+                const uploadBtn = document.getElementById("uploadBtn");
+                const uploadLabel = document.getElementById("uploadLabel");
+                const uploadFill = document.getElementById("uploadFill");
+                const uploadPct = document.getElementById("uploadPct");
+                let uploading = false;
+
+                uploadBtn.addEventListener("click", () => {
+                  if (uploading) return;
+                  uploading = true;
+                  uploadBtn.classList.add("loading");
+                  uploadFill.style.width = "0%";
+                  uploadPct.textContent = "0%";
+
+                  const start = performance.now();
+                  const duration = 1800;
+
+                  function frame(now) {
+                    const t = Math.min(1, (now - start) / duration);
+                    const eased = 1 - Math.pow(1 - t, 2.2);
+                    const pct = Math.round(eased * 100);
+                    uploadFill.style.width = `${pct}%`;
+                    uploadPct.textContent = `${pct}%`;
+
+                    if (t < 1) {
+                      requestAnimationFrame(frame);
+                      return;
+                    }
+
+                    uploadBtn.classList.remove("loading");
+                    uploadBtn.classList.add("done");
+                    uploadLabel.textContent = "Uploaded";
+
+                    setTimeout(() => {
+                      uploadBtn.classList.remove("done");
+                      uploadLabel.innerHTML = "Upload &rarr;";
+                      uploading = false;
+                    }, 1300);
+                  }
+
+                  requestAnimationFrame(frame);
+                });
+              })();
+            </script>
+          </div>
+        </div>
+      </li>
+
+      <li>
+        <div class="row">
+          <span>6. Origin aware menu</span>
+          <button class="copy-btn" type="button">Copy</button>
+        </div>
+        <div class="preview centered">
+          <div id="anim-menu">
+            <style>
+              #anim-menu .menu-anchor {
+                position: relative;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                width: 100%;
+                height: 210px;
+                padding-top: 10px;
+              }
+              #anim-menu .dots-btn {
+                width: 34px;
+                height: 34px;
+                border-radius: 10px;
+                border: 1px solid #e5e7eb;
+                background: #ffffff;
+                color: #111111;
+                cursor: pointer;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 3px;
+                box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+                transition: background 0.15s ease, transform 0.15s ease;
+                flex-shrink: 0;
+              }
+              #anim-menu .dots-btn:hover {
+                background: #f9fafb;
+              }
+              #anim-menu .dots-btn:active {
+                transform: scale(0.94);
+              }
+              #anim-menu .dot {
+                width: 4px;
+                height: 4px;
+                border-radius: 999px;
+                background: #111111;
+                display: block;
+              }
+              #anim-menu .origin-menu {
+                position: relative;
+                margin-top: 6px;
+                width: 158px;
+                background: #ffffff;
+                border-radius: 10px;
+                padding: 4px;
+                box-shadow: 0 10px 24px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.06);
+                transform-origin: top center;
+                transform: scale(0.75) translateY(-4px);
+                opacity: 0;
+                pointer-events: none;
+                transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+                z-index: 10;
+              }
+              #anim-menu .origin-menu.open {
+                transform: scale(1) translateY(0);
+                opacity: 1;
+                pointer-events: auto;
+              }
+              #anim-menu .menu-item {
+                width: 100%;
+                border: none;
+                background: transparent;
+                text-align: left;
+                padding: 5px 9px;
+                border-radius: 6px;
+                font-size: 12px;
+                font-weight: 500;
+                color: #1f2937;
+                cursor: pointer;
+                transition: background 0.12s ease;
+                line-height: 1.25;
+              }
+              #anim-menu .menu-item:hover {
+                background: #f3f4f6;
+              }
+              #anim-menu .menu-item.danger {
+                color: #dc2626;
+                margin-top: 1px;
+              }
+              #anim-menu .menu-item.danger:hover {
+                background: #fef2f2;
+              }
+            </style>
+            <div class="menu-anchor">
+              <button class="dots-btn" id="menuBtn" aria-label="Open menu">
+                <span class="dot"></span>
+                <span class="dot"></span>
+                <span class="dot"></span>
+              </button>
+              <div class="origin-menu open" id="originMenu">
+                <button class="menu-item">Rename</button>
+                <button class="menu-item">Duplicate</button>
+                <button class="menu-item">Share link</button>
+                <button class="menu-item">Move to...</button>
+                <button class="menu-item danger">Delete</button>
+              </div>
+            </div>
+            <script>
+              (() => {
+                const menuBtn = document.getElementById("menuBtn");
+                const originMenu = document.getElementById("originMenu");
+
+                menuBtn.addEventListener("click", (e) => {
+                  e.stopPropagation();
+                  originMenu.classList.toggle("open");
+                });
+
+                originMenu.querySelectorAll(".menu-item").forEach((item) => {
+                  item.addEventListener("click", () => originMenu.classList.remove("open"));
+                });
+
+                document.addEventListener("click", () => originMenu.classList.remove("open"));
+              })();
+            </script>
+          </div>
+        </div>
+      </li>
+    </ul>
+
+    <div class="empty" id="emptyState">No matching snippets.</div>
+
+    <footer>
+      <span>made with ❤️ by siyam</span>
+      <a href="https://seyam.me" target="_blank" rel="noopener">seyam.me</a>
+    </footer>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
